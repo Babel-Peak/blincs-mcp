@@ -1,0 +1,1074 @@
+{
+  "author": "Babel Peak",
+  "authorUrl": "https://github.com/Babel-Peak",
+  "cloudEndpoint": "https://blincs.it/api/mcp",
+  "description": "Search 3.5M+ Italian companies by ATECO sector, location, revenue and employees, read company profiles and financials, manage prospect lists and find open public funding calls (bandi). Hosted server with OAuth sign-in.",
+  "homepage": "https://blincs.it",
+  "icon": "https://blincs.it/icon-512x512.png",
+  "identifier": "babel-peak-blincs-mcp",
+  "localizations": [
+    {
+      "locale": "it-IT",
+      "name": "Blincs",
+      "description": "Cerca tra oltre 3,5 milioni di aziende italiane per settore ATECO, zona, fatturato e dipendenti, leggi schede e bilanci, gestisci liste di prospect e trova i bandi aperti. Server ospitato con accesso OAuth."
+    }
+  ],
+  "name": "Blincs",
+  "tags": [
+    "italy",
+    "companies",
+    "sales",
+    "prospecting",
+    "b2b",
+    "funding",
+    "tenders",
+    "company-data"
+  ],
+  "tools": [
+    {
+      "name": "searchCompanies",
+      "title": "Cerca aziende",
+      "description": "Cerca aziende nel database italiano. Usa questo strumento quando l'utente chiede di:\n- Trovare aziende in un settore specifico (codice ATECO) o per partita IVA / nome\n- Cercare aziende per località (città, provincia, regione)\n- Filtrare per dimensione (dipendenti) o fatturato\n- Vedere le aziende migliori per fatturato, utile o dipendenti\n\nOgni ricerca nuova restituisce un \"ID ricerca\": per vedere altre pagine o cambiare ordinamento passa quell'ID in ricercaId (con pagina e/o ordinaPer) senza ripetere i filtri; per aggiungere le aziende trovate a una lista usa aggiungiRicercaALista.\nSe non sei sicuro del codice ATECO o del nome esatto di un comune, usa prima suggerisciAteco / suggerisciLuogo.\nEsempi: \"trova ristoranti a Milano\", \"aziende IT in Lombardia con più di 50 dipendenti\", \"le 10 aziende con più fatturato nel settore 47\"",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ragione_sociale": {
+            "description": "Nome o parte del nome dell'azienda da cercare",
+            "type": "string"
+          },
+          "partita_iva": {
+            "description": "Partita IVA a 11 cifre",
+            "type": "string"
+          },
+          "ateco": {
+            "description": "Codici ATECO per filtrare per settore. Es: [\"56\"] per ristorazione, [\"47\"] per commercio al dettaglio, [\"62\"] per software",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "citta": {
+            "description": "Città dove cercare le aziende. Es: [\"Milano\", \"Roma\"]",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "provincia": {
+            "description": "Sigle delle province. Es: [\"MI\", \"RM\", \"TO\"]",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "regione": {
+            "description": "Regioni italiane. Es: [\"Lombardia\", \"Lazio\"]",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dipendenti_ranges": {
+            "description": "Range di dipendenti. Es: [{min: 10, max: 50}] per PMI, [{min: 100}] per grandi aziende",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "min": {
+                  "type": "number",
+                  "description": "Numero minimo di dipendenti"
+                },
+                "max": {
+                  "description": "Numero massimo di dipendenti (opzionale per \"oltre X\")",
+                  "type": "number"
+                }
+              },
+              "required": [
+                "min"
+              ]
+            }
+          },
+          "fatturato_min": {
+            "description": "Fatturato minimo in euro",
+            "type": "number"
+          },
+          "fatturato_max": {
+            "description": "Fatturato massimo in euro",
+            "type": "number"
+          },
+          "stato_attivita": {
+            "description": "Stato dell'azienda. Default: attiva",
+            "type": "string",
+            "enum": [
+              "attiva",
+              "cessata_inattiva",
+              "tutte"
+            ]
+          },
+          "location": {
+            "description": "Filtro geografico con coordinate e raggio",
+            "type": "object",
+            "properties": {
+              "latitude": {
+                "type": "number",
+                "description": "Latitudine del punto centrale"
+              },
+              "longitude": {
+                "type": "number",
+                "description": "Longitudine del punto centrale"
+              },
+              "radius": {
+                "type": "number",
+                "description": "Raggio in metri"
+              }
+            },
+            "required": [
+              "latitude",
+              "longitude",
+              "radius"
+            ]
+          },
+          "ordinaPer": {
+            "description": "Ordinamento decrescente. Default: dipendenti",
+            "type": "string",
+            "enum": [
+              "dipendenti",
+              "fatturato",
+              "utile"
+            ]
+          },
+          "pagina": {
+            "default": 1,
+            "description": "Numero di pagina (default 1)",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "pageSize": {
+            "default": 10,
+            "description": "Numero di risultati per pagina (max 20)",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "ricercaId": {
+            "description": "ID di una ricerca precedente da riprendere: i filtri vengono riletti da lì (ignora gli altri filtri), cambiano solo pagina, ordine e dimensione",
+            "type": "string"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "aggiungiRicercaALista",
+      "title": "Aggiungi i risultati di una ricerca a una lista",
+      "description": "Aggiunge a una lista le aziende di una ricerca già fatta (o solo le prime N secondo un criterio), senza dover passare gli ID uno a uno.\nUsalo per richieste come \"aggiungi tutte queste alla lista X\" o \"metti le prime 20 per fatturato nella lista Y\".\nServono l'ID ricerca (restituito da searchCompanies) e l'ID della lista (da getLists o createList). Massimo 200 aziende per chiamata.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ricercaId": {
+            "type": "string",
+            "description": "ID ricerca restituito da searchCompanies"
+          },
+          "listId": {
+            "type": "string",
+            "description": "ID della lista di destinazione"
+          },
+          "quante": {
+            "default": 20,
+            "description": "Quante aziende aggiungere, dalle prime secondo l'ordinamento (1-200, default 20)",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "ordinaPer": {
+            "description": "Criterio per scegliere le prime N (decrescente). Default: dipendenti",
+            "type": "string",
+            "enum": [
+              "fatturato",
+              "dipendenti",
+              "utile"
+            ]
+          }
+        },
+        "required": [
+          "ricercaId",
+          "listId"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "getLists",
+      "title": "Elenca le liste",
+      "description": "Recupera le liste dell'utente. Usa questo strumento quando l'utente chiede:\n- \"Quali liste ho?\"\n- \"Mostrami le mie liste\"\n- \"Quante aziende ho salvato?\"",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "default": 1,
+            "description": "Numero di pagina",
+            "type": "number"
+          },
+          "pageSize": {
+            "default": 10,
+            "description": "Numero di liste per pagina",
+            "type": "number"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "createList",
+      "title": "Crea una lista",
+      "description": "Crea una nuova lista per organizzare le aziende. Usa questo strumento quando l'utente chiede:\n- \"Crea una lista chiamata X\"\n- \"Voglio una nuova lista per Y\"\n- \"Fammi una lista target\"\nRestituisce l'ID della lista creata, utilizzabile subito per aggiungere aziende.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Nome della lista da creare"
+          },
+          "description": {
+            "description": "Descrizione opzionale della lista",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "addCompaniesToList",
+      "title": "Aggiungi aziende a una lista",
+      "description": "Aggiungi aziende specifiche a una lista esistente. Usa questo strumento quando l'utente chiede:\n- \"Aggiungi queste aziende alla lista X\"\n- \"Salva l'azienda Y nella lista Z\"\n\nIMPORTANTE: servono gli ID numerici delle aziende (dai risultati di ricerca) e l'ID della lista. Per aggiungere in blocco i risultati di una ricerca usa invece aggiungiRicercaALista.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "listId": {
+            "type": "string",
+            "description": "ID della lista a cui aggiungere le aziende"
+          },
+          "companyIds": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "Array di ID numerici delle aziende da aggiungere (max 200)"
+          }
+        },
+        "required": [
+          "listId",
+          "companyIds"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "getListCompanies",
+      "title": "Aziende di una lista",
+      "description": "Mostra le aziende in una lista specifica, con ID, stato della pipeline commerciale, nota e prossima azione. Usa questo strumento quando l'utente chiede:\n- \"Quali aziende ho nella lista X?\"\n- \"Mostrami il contenuto della lista Y\"\n- \"A che punto sono con le aziende della lista Z?\"",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "listId": {
+            "type": "string",
+            "description": "ID della lista da visualizzare"
+          },
+          "page": {
+            "default": 1,
+            "description": "Numero di pagina",
+            "type": "number"
+          },
+          "pageSize": {
+            "default": 10,
+            "description": "Numero di aziende per pagina (max 30)",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          }
+        },
+        "required": [
+          "listId"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "getCompanyProfile",
+      "title": "Scheda di un'azienda",
+      "description": "Leggi la scheda di un'azienda: dati del registro imprese, ultimi dati economici e i dati premium che l'utente ha già sbloccato.\nUsa questo strumento quando l'utente chiede di:\n- \"Parlami di [azienda]\", \"Cosa fa [azienda]?\", \"Chi è [azienda]?\"\n- preparare un'email o una strategia per un'azienda specifica\n- confrontare aziende o valutare se contattarle\nIdentifica l'azienda con companyId (dai risultati di ricerca o dalle liste), oppure partitaIva, oppure nome.\nSe il nome corrisponde a più aziende, lo strumento restituisce i candidati: chiedi all'utente quale intende, non scegliere tu.\nNon spende crediti: se un dato premium non è sbloccato, indica all'utente quanto costa sbloccarlo dalla scheda.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "companyId": {
+            "description": "ID numerico dell'azienda (dai risultati di ricerca o dalle liste)",
+            "type": "number"
+          },
+          "partitaIva": {
+            "description": "Partita IVA a 11 cifre",
+            "type": "string"
+          },
+          "nome": {
+            "description": "Ragione sociale o parte di essa",
+            "type": "string"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "suggerisciAteco",
+      "title": "Suggerisci codici ATECO",
+      "description": "Trova i codici ATECO adatti a un settore o a un'attività, da usare nel filtro \"ateco\" di searchCompanies.\nUsalo quando l'utente descrive un settore a parole (\"agenzie immobiliari\", \"software\") invece di dare un codice, oppure per verificare un codice. Accetta anche un codice o un prefisso (\"62\", \"6201\").",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "testo": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Descrizione del settore (es. \"ristoranti\") oppure codice/prefisso ATECO"
+          }
+        },
+        "required": [
+          "testo"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "suggerisciLuogo",
+      "title": "Suggerisci comune o provincia",
+      "description": "Trova il valore esatto di un comune o di una provincia da usare nei filtri \"citta\" o \"provincia\" di searchCompanies.\nUsalo quando il nome del luogo è incerto, ambiguo o scritto in modo approssimativo, o per passare dal nome di una provincia alla sua sigla.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "testo": {
+            "type": "string",
+            "minLength": 2,
+            "description": "Nome o parte del nome del comune o della provincia"
+          },
+          "tipo": {
+            "description": "Cosa cercare; se omesso cerca entrambi",
+            "type": "string",
+            "enum": [
+              "comune",
+              "provincia"
+            ]
+          }
+        },
+        "required": [
+          "testo"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "attivitaDaFare",
+      "title": "Attività commerciali da fare",
+      "description": "Mostra le attività commerciali da fare: aziende nelle liste dell'utente con prossima azione scaduta o prevista oggi e stato ancora aperto (da contattare, contattata, in trattativa).\nUsalo per \"cosa devo fare oggi?\", \"chi devo richiamare?\", \"i miei follow-up\".",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limite": {
+            "default": 10,
+            "description": "Quante attività mostrare (default 10)",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "aggiornaAziendaInLista",
+      "title": "Aggiorna la pipeline di un'azienda",
+      "description": "Aggiorna la pipeline commerciale di un'azienda già presente in una lista dell'utente: stato, nota e/o data della prossima azione. Non elimina nulla.\nServono listId e companyId (da getLists / getListCompanies / attivitaDaFare). Stati validi: da_contattare, contattata, in_trattativa, cliente, scartata.\nLa nota sostituisce quella esistente: se vuoi aggiungere testo, leggi prima la nota con getListCompanies e riscrivila completa.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "listId": {
+            "type": "string",
+            "description": "ID della lista"
+          },
+          "companyId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "ID numerico dell'azienda"
+          },
+          "stato": {
+            "description": "Nuovo stato della pipeline",
+            "type": "string",
+            "enum": [
+              "da_contattare",
+              "contattata",
+              "in_trattativa",
+              "cliente",
+              "scartata"
+            ]
+          },
+          "nota": {
+            "description": "Nota (null per cancellarla)",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "prossimaAzione": {
+            "description": "Data della prossima azione in formato YYYY-MM-DD, oppure null per rimuoverla",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "listId",
+          "companyId"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "saldoCrediti",
+      "title": "Saldo crediti",
+      "description": "Mostra il saldo crediti dell'utente, l'assegnazione del piano, il rinnovo, i consumi del mese e gli ultimi sblocchi, con il costo di ogni tipo di dato premium.\nUsalo per \"quanti crediti ho?\", prima di proporre uno sblocco, o per spiegare i costi.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "profiliIcp",
+      "title": "Profili cliente ideale",
+      "description": "Elenca i profili cliente ideale (ICP) salvati dall'utente con i criteri principali (ATECO, zona, dimensione, fatturato).\nUsalo quando l'utente parla del suo \"target\" o di un ICP: poi traduci i criteri nei filtri di searchCompanies (usa suggerisciAteco / suggerisciLuogo se serve).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "cercaBandiCompatibili",
+      "title": "Cerca bandi compatibili",
+      "description": "Elenca i bandi pubblici (AracnoBandi) compatibili con l'azienda dell'utente, già valutati sul suo profilo, come la pagina Bandi: prima gli ammissibili, poi quelli da verificare, ciascun gruppo dal più pertinente. Usalo quando l'utente chiede \"quali bandi posso fare\", \"bandi in scadenza\" (ordine \"scadenza\" e scadenzaEntroGiorni), \"bandi per la formazione/digitale/...\". L'esito è una valutazione automatica da verificare sul testo ufficiale.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "esito": {
+            "description": "Esito della valutazione; se assente: ammissibili e da verificare",
+            "type": "string",
+            "enum": [
+              "ammissibile",
+              "da verificare",
+              "tutti"
+            ]
+          },
+          "scadenzaEntroGiorni": {
+            "description": "Solo bandi che scadono entro N giorni",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3650
+          },
+          "tematica": {
+            "description": "Parole da cercare in titolo, tematiche e descrizione; devono esserci tutte (es. 'digitale', 'energia', 'export')",
+            "type": "string",
+            "maxLength": 80
+          },
+          "livello": {
+            "description": "Livello del bando",
+            "type": "string",
+            "enum": [
+              "ue",
+              "nazionale",
+              "regionale",
+              "locale"
+            ]
+          },
+          "soloAperti": {
+            "description": "Solo bandi con stato aperto (default true)",
+            "type": "boolean"
+          },
+          "ordine": {
+            "description": "Ordinamento dentro ogni esito: pertinenza col profilo (default), scadenza più vicina, importo più alto",
+            "type": "string",
+            "enum": [
+              "pertinenza",
+              "scadenza",
+              "importo"
+            ]
+          },
+          "limite": {
+            "description": "Numero massimo di bandi (default 8, max 20)",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "schedaBando",
+      "title": "Scheda di un bando",
+      "description": "Scheda di un bando: valutazione sul profilo dell'azienda (requisiti soddisfatti, da verificare, esclusioni), procedura, avvisi, date, documenti e link. Usalo per \"dimmi di più sul bando X\", \"posso partecipare?\", \"cosa serve?\".",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "bandoId": {
+            "type": "string",
+            "description": "ID numerico del bando (es. 12345), come riportato dagli altri strumenti"
+          }
+        },
+        "required": [
+          "bandoId"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "praticheInScadenza",
+      "title": "Pratiche bando in scadenza",
+      "description": "Pratiche bando (candidature seguite) dell'azienda: prima quelle con scadenza ravvicinata, poi le altre aperte. Usalo per \"cosa scade a breve?\", \"a che punto sono le mie pratiche?\".",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "giorni": {
+            "description": "Finestra in giorni per la scadenza (default 30)",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 365
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "documentiAzienda",
+      "title": "Documenti aziendali",
+      "description": "Documenti aziendali caricati per i bandi (visura, DURC, bilancio, statuto...): data, scadenza, quali sono scaduti o in scadenza e quali tipi standard mancano. Non restituisce mai i file.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "datiProfiloMancanti",
+      "title": "Dati del profilo bandi mancanti",
+      "description": "Elenca i dati del profilo bandi dell'azienda ancora vuoti e che servono a valutare l'ammissibilità (ATECO, dipendenti, fatturato, riserve...). Usalo quando molti bandi risultano \"da verificare\" o l'utente vuole migliorare i risultati.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "salvaBando",
+      "title": "Salva un bando",
+      "description": "Salva un bando tra le pratiche dell'azienda (stato \"salvato\"). Non fa nulla se è già salvato. Usalo solo quando l'utente chiede di salvarlo o seguirlo.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "bandoId": {
+            "type": "string",
+            "description": "ID numerico del bando (es. 12345), come riportato dagli altri strumenti"
+          }
+        },
+        "required": [
+          "bandoId"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "aggiornaPratica",
+      "title": "Aggiorna una pratica bando",
+      "description": "Aggiorna una pratica bando già salvata: cambia lo stato (salvato, in_valutazione, in_preparazione, inviata, esito_positivo, esito_negativo) e/o le note. Usalo solo su richiesta esplicita dell'utente. Non elimina nulla.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "bandoId": {
+            "type": "string",
+            "description": "ID numerico del bando (es. 12345), come riportato dagli altri strumenti"
+          },
+          "stato": {
+            "description": "Nuovo stato della pratica",
+            "type": "string",
+            "enum": [
+              "salvato",
+              "in_valutazione",
+              "in_preparazione",
+              "inviata",
+              "esito_positivo",
+              "esito_negativo"
+            ]
+          },
+          "note": {
+            "description": "Note della pratica (sostituiscono le precedenti)",
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "bandoId"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "linkDocumenti",
+      "title": "Link per scaricare i documenti aziendali",
+      "description": "Link per scaricare i file dei documenti aziendali caricati in Blincs per i bandi (visura, statuto, atto costitutivo, bilancio, DURC, documento d'identità...), da usare per compilare o allegare alle domande. Ogni link è firmato, si apre senza login e scade dopo 15 minuti: scaricali subito o richiedili quando servono. Senza filtri restituisce tutti i documenti che hanno un file (max 20). La modulistica del bando invece è nei link pubblici di schedaBando.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "description": "Solo i documenti di questo tipo",
+            "type": "string",
+            "enum": [
+              "visura",
+              "statuto",
+              "atto_costitutivo",
+              "bilancio",
+              "durc",
+              "documento_identita",
+              "altro"
+            ]
+          },
+          "documentoIds": {
+            "description": "Solo questi documenti (ID dai risultati precedenti di questo strumento)",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "documentiBando",
+      "title": "Documenti di un bando",
+      "description": "Tutti i documenti di un bando (avviso, modulistica, allegati, FAQ, graduatorie...) con link pubblico, formato, dimensione e quanti caratteri di testo sono leggibili, più la descrizione completa del bando. Usalo per capire cosa chiede il bando e quale file è il modulo di domanda da compilare: il tipo del documento non è indicato, riconoscilo dal nome e dal testo. Leggi il testo di un documento con testoDocumentoBando.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "bandoId": {
+            "type": "string",
+            "description": "ID numerico del bando (es. 12345), come riportato da cercaBandiCompatibili o schedaBando"
+          }
+        },
+        "required": [
+          "bandoId"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "testoDocumentoBando",
+      "title": "Testo di un documento del bando",
+      "description": "Testo estratto di un documento del bando (al massimo 20.000 caratteri per chiamata; per il seguito richiama con il valore `da` indicato). Serve a leggere avviso, requisiti, spese ammissibili e campi del modulo di domanda. È il testo estratto dal file: impaginazione e caselle del modulo si perdono, il file originale è al link di documentiBando.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "bandoId": {
+            "type": "string",
+            "description": "ID numerico del bando (es. 12345), come riportato da cercaBandiCompatibili o schedaBando"
+          },
+          "documentoId": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "description": "ID del documento, da documentiBando"
+          },
+          "da": {
+            "description": "Primo carattere da leggere (default 0); per il seguito usa il valore indicato nella risposta",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "bandoId",
+          "documentoId"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "profiloAziendaBandi",
+      "title": "Profilo dell'azienda per i bandi",
+      "description": "Dati dell'azienda dell'utente che servono per i bandi e per compilare le domande: ragione sociale, partita IVA, legale rappresentante, PEC, codice destinatario, forma giuridica, sede, ATECO, dipendenti, fatturato, attivo, aiuti de minimis, DURC... con l'origine di ogni valore (registro imprese o inserito dall'utente) e i campi ancora vuoti.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "aggiornaProfiloAziendaBandi",
+      "title": "Aggiorna il profilo dell'azienda per i bandi",
+      "description": "Aggiorna i dati dell'azienda per i bandi (gli stessi di profiloAziendaBandi), ad esempio dopo averli letti da visura o bilancio. Usalo solo con il consenso dell'utente, dopo avergli mostrato i valori. Cambia soltanto i campi indicati; la valutazione dei bandi si aggiorna di conseguenza.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "campi": {
+            "type": "object",
+            "properties": {
+              "legaleRappresentante": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "codiceDestinatario": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "pec": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "formaGiuridica": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "srl",
+                      "srls",
+                      "spa",
+                      "sas",
+                      "snc",
+                      "ditta_individuale",
+                      "cooperativa",
+                      "professionista",
+                      "altro"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "dataCostituzione": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "ateco": {
+                "anyOf": [
+                  {
+                    "maxItems": 30,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 20
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "comune": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 127
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "provincia": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 50
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "regione": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 50
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "startupInnovativa": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "pmiInnovativa": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "dipendenti": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "dipendentiUnder35": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "fatturatoEur": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10000000000000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "attivoEur": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10000000000000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "bilanciDepositati": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "sociUnder35Maggioranza": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "sociDonneMaggioranza": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "aiutiDeMinimisEur": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10000000000000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "durcRegolare": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "spesaPrevistaEur": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10000000000000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "description": "Solo i campi da cambiare, con i nomi tra parentesi quadre di profiloAziendaBandi. null cancella il valore inserito dall'utente e torna a quello del registro imprese."
+          }
+        },
+        "required": [
+          "campi"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    }
+  ],
+  "version": "1.0.0"
+}
