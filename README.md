@@ -43,9 +43,9 @@ claude mcp add --transport http blincs https://blincs.it/api/mcp
 
 Then run `/mcp` and sign in.
 
-**Claude (claude.ai and desktop app)**: Settings › Connectors › Add custom connector, URL `https://blincs.it/api/mcp`.
+**Claude (claude.ai and desktop app)**: [add Blincs from the Claude directory](https://claude.ai/plugins/id/plugin_01QSiCvDaAK3LnvT1CugnqtW), or by hand: Settings › Connectors › Add custom connector, URL `https://blincs.it/api/mcp`.
 
-**ChatGPT**: Settings › Apps & Connectors › Advanced, turn on developer mode, then add a connector with URL `https://blincs.it/api/mcp`.
+**ChatGPT**: [add Blincs from the ChatGPT plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6b1fca61b2108191bc23dd5a806e2287), or by hand: Settings › Apps & Connectors › Advanced, turn on developer mode, then add a connector with URL `https://blincs.it/api/mcp`.
 
 **Cursor** (`~/.cursor/mcp.json` or `.cursor/mcp.json`):
 
@@ -128,6 +128,8 @@ Then run `/mcp` and sign in.
 - Blincs: https://blincs.it
 - Setup guide: https://blincs.it/assistenti-ai
 - Babel Peak: https://babelpeak.com
+- ChatGPT plugin: https://chatgpt.com/plugins/plugin_asdk_app_6b1fca61b2108191bc23dd5a806e2287
+- Claude connector: https://claude.ai/plugins/id/plugin_01QSiCvDaAK3LnvT1CugnqtW
 - Official MCP Registry: `it.blincs/blincs`
 
 ## Support
